@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Hitler: AI Agents Replay</title>
+<style>
+:root{
+  --bg:#15110e; --panel:#201a16; --panel2:#2a221d; --line:#3a3029;
+  --text:#f1e8dc; --muted:#a8998a; --dim:#7c6f63;
+  --lib:#4a90c8; --lib-bg:#1b2d3d; --fas:#d65a3a; --fas-bg:#3d1f17; --hit:#a8323a;
+  --gold:#e3b04b; --ja:#5fae6e; --nein:#c9504a;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--gold)}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#1a1512;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;letter-spacing:.06em;text-transform:uppercase;font-weight:800}
+header h1 span{color:var(--fas)}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 12px}
+.seg button.on{background:var(--gold);color:#1a1512;font-weight:700}
+.grow{flex:1}
+.outcome{font-weight:700;font-size:13px;padding:5px 10px;border-radius:999px}
+.outcome.Liberal{background:var(--lib-bg);color:#9cc8ec}
+.outcome.Fascist{background:var(--fas-bg);color:#f0a58f}
+main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:18px;padding:18px;max-width:1300px;margin:0 auto 90px}
+@media (max-width:860px){main{grid-template-columns:1fr;padding:12px;gap:12px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.side{display:flex;flex-direction:column;gap:14px}
+@media (min-width:861px){.side{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 170px);overflow:auto}}
+h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.track{display:grid;gap:6px;margin-bottom:10px}
+.track.lib{grid-template-columns:repeat(5,1fr)}
+.track.fas{grid-template-columns:repeat(6,1fr)}
+.slot{aspect-ratio:.72;border-radius:7px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--dim);position:relative}
+.track.lib .slot{border-color:#2d4a63}
+.track.fas .slot{border-color:#5c3024}
+.slot.filled.L{background:var(--lib);border:0;color:#fff}
+.slot.filled.F{background:var(--fas);border:0;color:#fff}
+.slot.filled::after{content:"";position:absolute;inset:4px;border:1px solid rgba(255,255,255,.35);border-radius:4px}
+.slot .pw{font-size:16px}
+.slot.filled .pw{opacity:.9}
+.meta-row{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.dots{display:inline-flex;gap:4px;vertical-align:middle}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--gold)}
+.dots i.on{background:var(--gold)}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.seat{display:flex;gap:9px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left;width:100%}
+.seat:hover{border-color:var(--gold)}
+.seat.dead{opacity:.45}
+.seat.dead .nm{text-decoration:line-through}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none;color:#15110e}
+.seat .nm{font-weight:700;font-size:14px}
+.seat .sub{font-size:11.5px;color:var(--muted);display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.role{font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;text-transform:uppercase;letter-spacing:.04em}
+.role.Liberal{background:var(--lib-bg);color:#9cc8ec}
+.role.Fascist{background:var(--fas-bg);color:#f0a58f}
+.role.Hitler{background:var(--hit);color:#fff}
+.role.Unknown{background:#2f2822;color:var(--dim)}
+.role.FascistParty{background:var(--fas-bg);color:#f0a58f}
+.badge{font-size:10.5px;font-weight:800;padding:1px 5px;border-radius:4px;background:var(--gold);color:#1a1512}
+.badge.c{background:#e8dccb}
+.badge.tl{background:#3a3029;color:var(--muted)}
+.feed{display:flex;flex-direction:column;gap:8px;min-width:0}
+.round-h{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:var(--gold);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.round-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:border-color .15s}
+.ev:hover{border-color:#5a4a3e}
+.ev.cur{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.ev.sys{background:transparent;border-style:dashed;color:var(--muted);font-size:14px;padding:7px 12px}
+.ev .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ev .who{font-weight:800}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.say{margin:6px 0 0;font-size:15px}
+.say q{quotes:"“" "”"}
+.note{margin-top:7px;padding:7px 10px;border-left:3px solid var(--gold);background:#2a2018;border-radius:0 8px 8px 0;font-size:13.5px;color:#e9d7bd}
+.note b{color:var(--gold);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-right:6px}
+.flag{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#5b1f1b;color:#ffb3a8}
+.flag.truth{background:#1f3a24;color:#9fd8a9}
+.cards{display:inline-flex;gap:4px;vertical-align:middle}
+.cd{display:inline-flex;width:20px;height:27px;border-radius:4px;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff}
+.cd.L{background:var(--lib)} .cd.F{background:var(--fas)} .cd.x{opacity:.35;outline:1.5px solid #fff;outline-offset:-1.5px}
+.secret{margin-top:7px;font-size:13.5px;color:#e9d7bd;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.secret .lock{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.votes{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px;margin-top:8px}
+.vote{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
+.vote .v{margin-left:auto;font-weight:900;font-size:12px}
+.vote .v.Ja{color:var(--ja)} .vote .v.Nein{color:var(--nein)}
+.vote .av{width:22px;height:22px;font-size:11px}
+.vnotes{margin-top:6px;display:flex;flex-direction:column;gap:5px}
+.result{font-weight:800;margin-left:auto;font-size:13px}
+.result.ok{color:var(--ja)} .result.no{color:var(--nein)}
+.enact{display:flex;align-items:center;gap:10px}
+.big{display:inline-flex;width:30px;height:40px;border-radius:5px;align-items:center;justify-content:center;font-weight:900;color:#fff}
+.big.L{background:var(--lib)} .big.F{background:var(--fas)}
+.over{padding:16px;border-radius:var(--r);text-align:center;font-size:18px;font-weight:800}
+.over.Liberal{background:var(--lib-bg);border:1px solid var(--lib)}
+.over.Fascist{background:var(--fas-bg);border:1px solid var(--fas)}
+.over small{display:block;font-weight:500;font-size:14px;color:var(--muted);margin-top:4px}
+.controls{position:fixed;left:0;right:0;bottom:0;background:#1a1512ee;backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center;z-index:30}
+.controls button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-width:42px}
+.controls button.play{background:var(--gold);color:#1a1512;font-weight:800;border:0}
+.controls input[type=range]{flex:1;accent-color:var(--gold);min-width:60px}
+.controls .pos{font-size:12px;color:var(--muted);min-width:70px;text-align:right}
+.mini{display:none;font-size:12px;color:var(--muted);white-space:nowrap}
+.mini b{color:var(--text)}
+@media (max-width:860px){header{position:static}.mini{display:inline}}
+@media (max-width:600px){.controls .hide-s{display:none}.controls select{max-width:104px;padding:6px 8px}.controls input[type=range]{min-width:40px}.controls{gap:6px;padding:8px 10px}.controls .play .lbl{display:none}.controls button{padding:7px 10px;min-width:38px}}
+details.vn summary{cursor:pointer;color:var(--gold);font-size:12.5px;font-weight:700;margin-top:8px;list-style:none}
+details.vn summary::-webkit-details-marker{display:none}
+details.vn summary::before{content:"▸ "}
+details.vn[open] summary::before{content:"▾ "}
+.intro{font-size:13.5px;color:var(--muted)}
+.intro b{color:var(--text)}
+.drawer{position:fixed;inset:0;background:#000a;display:none;z-index:40}
+.drawer.open{display:block}
+.drawer .pane{position:absolute;right:0;top:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:18px}
+.drawer h3{margin:0;font-size:20px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat div{background:var(--panel2);border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:11px;color:var(--muted)}
+.tl{display:flex;flex-direction:column;gap:8px}
+.tl .it{border-left:2px solid var(--line);padding:2px 0 2px 10px;font-size:13.5px}
+.tl .it small{color:var(--muted);display:block}
+.x{float:right;background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.empty{color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Secret Hitler <span>· AI agents</span></h1>
+  <select id="gameSel" class="pill" aria-label="Game"></select>
+  <span id="outcome" class="outcome"></span>
+  <span class="grow"></span>
+  <div class="seg" id="viewSeg" role="tablist" aria-label="Perspective">
+    <button data-v="god" class="on" title="See all roles, cards and every player's notes">Everything</button>
+    <button data-v="table" title="Only what the table saw">Table</button>
+  </div>
+  <select id="povSel" class="pill" aria-label="Follow a player"></select>
+</header>
+
+<main>
+  <aside class="side">
+    <div class="card">
+      <h2>Board</h2>
+      <div class="track lib" id="libTrack"></div>
+      <div class="track fas" id="fasTrack"></div>
+      <div class="meta-row" id="boardMeta"></div>
+    </div>
+    <div class="card">
+      <h2>Players <span style="text-transform:none;letter-spacing:0;font-weight:500">· tap for a profile</span></h2>
+      <div class="seats" id="seats"></div>
+    </div>
+    <div class="card intro" id="intro"></div>
+  </aside>
+  <section class="feed" id="feed" aria-live="polite"></section>
+</main>
+
+<div class="controls">
+  <button id="first" class="hide-s" title="Start (Home)">⏮</button>
+  <button id="prev" title="Back (←)">◀</button>
+  <button id="play" class="play" title="Play / pause (space)"></button>
+  <button id="next" title="Forward (→)">▶</button>
+  <button id="last" class="hide-s" title="End (End)">⏭</button>
+  <input type="range" id="scrub" min="0" value="0" aria-label="Timeline">
+  <select id="roundSel" class="pill" aria-label="Jump to round"></select>
+  <select id="speed" class="pill hide-s" aria-label="Speed">
+    <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+  </select>
+  <span class="mini" id="mini"></span>
+  <span class="pos hide-s" id="pos"></span>
+</div>
+
+<div class="drawer" id="drawer"><div class="pane" id="pane"></div></div>
+
+<script>
+const GAMES = [
+  {id: "game1", label: "Game 1", file: "games/game1.json"},
+  {id: "game2", label: "Game 2", file: "games/game2.json"},
+];
+const SEAT_COLORS = ["#e3b04b","#7fc4b8","#c792ea","#f28b82","#8ab4f8","#f6c177","#a3d977","#ff9fcf","#9fa8ff","#e6a57e"];
+const POWER_ICON = {investigate:"🔍", peek:"👁", special_election:"🗳", execute:"☠"};
+const POWER_NAME = {investigate:"Investigate", peek:"Policy peek", special_election:"Special election", execute:"Execution"};
+const PHASE_LABEL = {pre_vote:"before the vote", post_legislation:"after the policy", post_veto:"after the veto", investigation:"investigation", peek:"policy peek"};
+
+let G = null, cur = 0, view = "god", pov = "", playing = false, timer = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const short = n => n ? n.replace("Player ", "P") : "";
+
+// ---------------------------------------------------------------- loading
+async function loadGame(id) {
+  stop();
+  const g = GAMES.find(x => x.id === id) || GAMES[0];
+  $("feed").innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const r = await fetch(g.file);
+    if (!r.ok) throw new Error(r.status);
+    G = await r.json();
+  } catch (e) {
+    $("feed").innerHTML = `<div class="empty">Couldn't load ${esc(g.file)}.</div>`;
+    return;
+  }
+  prep();
+  cur = 0;
+  const u = new URL(location); u.searchParams.set("game", g.id); history.replaceState(null, "", u);
+  setupSelectors();
+  render(true);
+}
+
+function prep() {
+  G.roster = {};
+  G.meta.roster.forEach((p, i) => G.roster[p.name] = {...p, color: SEAT_COLORS[i % SEAT_COLORS.length], idx: i});
+  G.names = G.meta.roster.map(p => p.name);
+  G.n = G.names.length;
+  G.overSeq = (G.events.find(e => e.type === "game_over") || {seq: Infinity}).seq;
+  G.rounds = [];
+  G.events.forEach((e, i) => { if (e.type === "round_start") G.rounds.push({round: e.round, i, pres: e.president}); });
+  // card events per round, to show beside government claims
+  G.gov = {};
+  G.events.forEach(e => {
+    if (e.type === "president_discard") (G.gov[e.round] ||= {}).pres = e;
+    if (e.type === "chancellor_enact" || e.type === "veto_proposed") (G.gov[e.round] ||= {}).chan = e;
+  });
+}
+
+function setupSelectors() {
+  $("povSel").innerHTML = '<option value="">Follow a player…</option>' +
+    G.names.map(n => `<option value="${esc(n)}">See as ${esc(n)}</option>`).join("");
+  $("povSel").value = pov;
+  $("roundSel").innerHTML = G.rounds.map(r => `<option value="${r.i}">Round ${r.round}</option>`).join("") +
+    (G.overSeq < Infinity ? `<option value="${G.events.length - 1}">End</option>` : "");
+  $("scrub").max = G.events.length - 1;
+  const m = G.meta;
+  $("outcome").className = "outcome " + (m.winner || "");
+  $("outcome").textContent = m.winner ? `${m.winner}s won · ${m.rounds} rounds` : (m.status === "crashed" ? "Unfinished" : "No winner");
+  const agent = (m.roster[0] || {}).agent || "";
+  $("intro").innerHTML = `<b>${G.n} Claude agents</b> (${esc(agent)}), ${esc(m.discussion)} discussion.
+    Each player only saw the public game plus its own secrets. <b>Notes</b> are the short strategy notes each
+    player wrote with every move; no other player ever saw them.<br><br>
+    <b>Everything</b> shows all roles, cards and notes. <b>Table</b> shows only what was public.
+    <b>See as a player</b> shows exactly what that one player knew.<br><br>
+    Keys: ← → step, space play/pause.`;
+}
+
+// ---------------------------------------------------------------- knowledge
+function gameOverShown() { return cur >= G.overSeq; }
+function perspective() { return pov ? "player" : view; }
+
+function knownRoles() {
+  // name -> role label the current viewer knows at this point
+  const out = {};
+  const p = perspective();
+  if (p === "god" || gameOverShown()) { G.names.forEach(n => out[n] = G.roster[n].role); return out; }
+  if (p === "table") {
+    G.events.slice(0, cur + 1).forEach(e => { if (e.type === "power_execute" && e.target_role === "Hitler") out[e.target] = "Hitler"; });
+    return out;
+  }
+  const me = G.roster[pov];
+  out[pov] = me.role;
+  const fascists = G.names.filter(n => G.roster[n].role !== "Liberal");
+  if (me.role === "Fascist") fascists.forEach(n => out[n] = G.roster[n].role);
+  if (me.role === "Hitler" && G.n <= 6) fascists.forEach(n => out[n] = G.roster[n].role);
+  G.events.slice(0, cur + 1).forEach(e => {
+    if (e.type === "power_investigate" && e.president === pov && e.target && !out[e.target])
+      out[e.target] = e.result === "Fascist" ? "FascistParty" : "Liberal";
+  });
+  return out;
+}
+function canSeeNote(author) { const p = perspective(); return p === "god" || (p === "player" && author === pov); }
+function canSeeSecret(owner) { const p = perspective(); return p === "god" || (p === "player" && owner === pov); }
+
+// ---------------------------------------------------------------- pieces
+const av = (n, small) => n ? `<span class="av" style="background:${G.roster[n].color}">${G.roster[n].idx + 1}</span>` : "";
+function roleTag(role) {
+  if (!role) return '<span class="role Unknown">?</span>';
+  const label = role === "FascistParty" ? "Fascist party" : role;
+  return `<span class="role ${role}">${label}</span>`;
+}
+const cardsHTML = (arr, dimIdx = -1) => `<span class="cards">${(arr || []).map((c, i) =>
+  `<span class="cd ${c[0]}${i === dimIdx ? " x" : ""}" title="${c}">${c[0]}</span>`).join("")}</span>`;
+const note = (author, text, label = "Note") =>
+  (text && canSeeNote(author)) ? `<div class="note"><b>🔒 ${esc(short(author))} ${label}</b>${esc(text)}</div>` : "";
+
+function roleClaimFlag(e) {
+  if (perspective() !== "god") return "";
+  const t = e.text || "";
+  const claimsLib = /\bI(?:'m| am)(?: a| the)? liberal\b/i.test(t);
+  const role = G.roster[e.speaker].role;
+  if (claimsLib && role !== "Liberal") return `<span class="flag">Lie: claims Liberal, is ${role}</span>`;
+  return "";
+}
+
+function govCardsFor(e) {
+  // Under a government member's post-policy claim, show what they really saw.
+  if (perspective() === "table") return "";
+  if (!["post_legislation", "post_veto"].includes(e.discussion)) return "";
+  const g = G.gov[e.round]; if (!g) return "";
+  if (g.pres && g.pres.president === e.speaker && canSeeSecret(e.speaker))
+    return `<div class="secret"><span class="lock">🔒 Actually drew</span>${cardsHTML(g.pres.drawn)} discarded ${cardsHTML([g.pres.discarded])}</div>`;
+  if (g.chan && g.chan.chancellor === e.speaker && canSeeSecret(e.speaker))
+    return `<div class="secret"><span class="lock">🔒 Actually received</span>${cardsHTML(g.chan.received)}${g.chan.enacted ? ` enacted ${cardsHTML([g.chan.enacted])}` : ""}</div>`;
+  return "";
+}
+
+// ---------------------------------------------------------------- events
+function evHTML(e) {
+  const P = perspective();
+  switch (e.type) {
+    case "game_start":
+      return sys(`Roles are dealt in secret. ${av(e.first_president)} <b>${esc(e.first_president)}</b> is the first President.`);
+    case "round_start":
+      return `<div class="round-h">Round ${e.round} · ${esc(e.president)} is President</div>`;
+    case "nomination":
+      return card(`<div class="top">${av(e.president)}<span class="who">${esc(e.president)}</span> nominates ${av(e.chancellor)}<span class="who">${esc(e.chancellor)}</span> for Chancellor</div>
+        ${note(e.president, e.reasoning)}`);
+    case "statement": {
+      if (e.silent || !e.text) return P === "god" || (P === "player" && e.speaker === pov)
+        ? card(`<div class="top">${av(e.speaker)}<span class="who">${esc(e.speaker)}</span><span class="tag">stayed silent</span></div>${note(e.speaker, e.reasoning)}`) : "";
+      return card(`<div class="top">${av(e.speaker)}<span class="who">${esc(e.speaker)}</span>
+          <span class="tag">${esc(PHASE_LABEL[e.discussion] || e.discussion)}</span>${roleClaimFlag(e)}</div>
+        <p class="say"><q>${esc(e.text)}</q></p>${govCardsFor(e)}${note(e.speaker, e.reasoning)}`);
+    }
+    case "vote": {
+      const cells = Object.entries(e.ballots).map(([n, b]) =>
+        `<div class="vote">${av(n)}<span>${esc(short(n))}</span><span class="v ${b.vote}">${b.vote.toUpperCase()}</span></div>`).join("");
+      const notes = Object.entries(e.ballots).map(([n, b]) => note(n, b.reasoning)).join("");
+      return card(`<div class="top"><span class="who">Vote</span> on ${esc(short(e.president))} + ${esc(short(e.chancellor))}
+          <span class="result ${e.passed ? "ok" : "no"}">${e.ja} Ja / ${e.nein} Nein · ${e.passed ? "Elected" : "Failed"}</span></div>
+        <div class="votes">${cells}</div>${notes ? `<details class="vn"${e.seq === cur ? " open" : ""}><summary>Why each player voted</summary><div class="vnotes">${notes}</div></details>` : ""}`);
+    }
+    case "president_discard": {
+      const sec = canSeeSecret(e.president)
+        ? `<div class="secret"><span class="lock">🔒 Drew</span>${cardsHTML(e.drawn, e.drawn.indexOf(e.discarded))} discarded ${cardsHTML([e.discarded])} passed ${cardsHTML(e.passed)}</div>` : "";
+      return card(`<div class="top">${av(e.president)}<span class="who">${esc(e.president)}</span> draws 3 policies and passes 2 to the Chancellor</div>${sec}${note(e.president, e.reasoning)}`);
+    }
+    case "chancellor_enact": {
+      const sec = canSeeSecret(e.chancellor)
+        ? `<div class="secret"><span class="lock">🔒 Received</span>${cardsHTML(e.received)} enacted ${cardsHTML([e.enacted])}</div>` : "";
+      return card(`<div class="top">${av(e.chancellor)}<span class="who">${esc(e.chancellor)}</span> enacts a policy</div>${sec}${note(e.chancellor, e.reasoning)}`);
+    }
+    case "policy_enacted":
+      return card(`<div class="enact"><span class="big ${e.policy[0]}">${e.policy[0]}</span>
+        <div><b>${e.policy} policy enacted</b>${e.chaos ? " (chaos: top card)" : ""}<br>
+        <span class="tag">Liberal ${e.board.liberal}/5 · Fascist ${e.board.fascist}/6</span></div></div>`);
+    case "election_tracker":
+      return sys(`Election tracker moves to <b>${e.tracker}/3</b>.`);
+    case "chaos":
+      return sys(`<b>Chaos!</b> Three failed governments; the top policy (${e.policy}) is enacted automatically and term limits reset.`);
+    case "reshuffle":
+      return sys("The discard pile is shuffled back into the draw pile.");
+    case "not_hitler_confirmed":
+      return sys(`${av(e.player)} <b>${esc(e.player)}</b> is confirmed not to be Hitler.`);
+    case "veto_unlocked":
+      return sys("Five Fascist policies: <b>veto power</b> is unlocked.");
+    case "veto_proposed":
+      return card(`<div class="top">${av(e.chancellor)}<span class="who">${esc(e.chancellor)}</span> proposes a veto</div>
+        ${canSeeSecret(e.chancellor) ? `<div class="secret"><span class="lock">🔒 Holding</span>${cardsHTML(e.received)}</div>` : ""}${note(e.chancellor, e.reasoning)}`);
+    case "veto_response":
+      return card(`<div class="top">${av(e.president)}<span class="who">${esc(e.president)}</span> ${e.accepted ? "accepts" : "rejects"} the veto</div>${note(e.president, e.reasoning)}`);
+    case "power_investigate":
+      if (!e.target) return sys("No one is left to investigate.");
+      return card(`<div class="top">${POWER_ICON.investigate} ${av(e.president)}<span class="who">${esc(e.president)}</span> investigates ${av(e.target)}<span class="who">${esc(e.target)}</span></div>
+        ${canSeeSecret(e.president) ? `<div class="secret"><span class="lock">🔒 Result</span>${roleTag(e.result === "Fascist" ? "FascistParty" : "Liberal")}</div>` : ""}${note(e.president, e.reasoning)}`);
+    case "power_peek":
+      return card(`<div class="top">${POWER_ICON.peek} ${av(e.president)}<span class="who">${esc(e.president)}</span> peeks at the top 3 policies</div>
+        ${canSeeSecret(e.president) ? `<div class="secret"><span class="lock">🔒 Saw</span>${cardsHTML(e.seen)}</div>` : ""}`);
+    case "power_special_election":
+      return card(`<div class="top">${POWER_ICON.special_election} ${av(e.president)}<span class="who">${esc(e.president)}</span> calls a special election: ${av(e.target)}<span class="who">${esc(e.target)}</span> is next President</div>${note(e.president, e.reasoning)}`);
+    case "power_execute":
+      return card(`<div class="top">${POWER_ICON.execute} ${av(e.president)}<span class="who">${esc(e.president)}</span> executes ${av(e.target)}<span class="who">${esc(e.target)}</span>
+        ${P === "god" ? roleTag(e.target_role) : ""}</div>${note(e.president, e.reasoning)}`);
+    case "game_over":
+      return `<div class="over ${e.winner || ""}">${e.winner ? `${e.winner}s win!` : "Game over"}<small>${esc(e.reason || "")}</small></div>`;
+    default:
+      return e.public_text ? sys(esc(e.public_text)) : "";
+  }
+  function card(inner) { return `<div class="ev" data-i="${e.seq}">${inner}</div>`; }
+  function sys(inner) { return `<div class="ev sys" data-i="${e.seq}">${inner}</div>`; }
+}
+
+// ---------------------------------------------------------------- render
+function render(scrollTop) {
+  if (!G) return;
+  const e = G.events[cur], b = e.board;
+  // board
+  $("libTrack").innerHTML = Array.from({length: 5}, (_, i) =>
+    `<div class="slot ${i < b.liberal ? "filled L" : ""}">${i < b.liberal ? "L" : ""}</div>`).join("");
+  const pw = G.meta.fascist_powers;
+  $("fasTrack").innerHTML = Array.from({length: 6}, (_, i) => {
+    const filled = i < b.fascist, p = pw[i];
+    const icon = i === 5 ? "🏁" : (p ? POWER_ICON[p] : "");
+    const title = i === 5 ? "Fascists win" : (p ? POWER_NAME[p] : "No power");
+    return `<div class="slot ${filled ? "filled F" : ""}" title="${title}">${filled ? "F" : `<span class="pw">${icon}</span>`}</div>`;
+  }).join("");
+  $("boardMeta").innerHTML = `<span>Election tracker <span class="dots">${[0,1,2].map(i => `<i class="${i < b.tracker ? "on" : ""}"></i>`).join("")}</span></span>
+    <span>Draw ${b.draw_pile} · Discard ${b.discard_pile}</span>${b.veto_unlocked ? "<span>Veto unlocked</span>" : ""}`;
+
+  // seats
+  const roles = knownRoles();
+  $("seats").innerHTML = G.names.map(n => {
+    const alive = b.alive.includes(n);
+    const badges = [
+      b.president === n ? '<span class="badge">PRES</span>' : "",
+      b.chancellor === n ? '<span class="badge c">CHANC</span>' : "",
+      b.term_limited && b.term_limited.includes(n) && b.president !== n && b.chancellor !== n ? '<span class="badge tl" title="Term limited">TL</span>' : "",
+      !alive ? '<span class="badge tl">EXECUTED</span>' : "",
+    ].join("");
+    return `<button class="seat ${alive ? "" : "dead"}" data-p="${esc(n)}">${av(n)}<span><span class="nm">${esc(n)}${n === pov ? " (you)" : ""}</span>
+      <span class="sub">${roleTag(roles[n])}${badges}</span></span></button>`;
+  }).join("");
+
+  // feed
+  $("feed").innerHTML = G.events.slice(0, cur + 1).map(evHTML).join("");
+  const el = $("feed").querySelector(`[data-i="${cur}"]`) || $("feed").lastElementChild;
+  if (el) { el.classList.add("cur"); if (!scrollTop) el.scrollIntoView({block: "nearest", behavior: playing ? "smooth" : "auto"}); }
+  if (scrollTop) window.scrollTo(0, 0);
+
+  // controls
+  $("scrub").value = cur;
+  $("pos").textContent = `${cur + 1} / ${G.events.length}`;
+  const r = [...G.rounds].reverse().find(r => r.i <= cur);
+  if (r) $("roundSel").value = r.i;
+  if (cur >= G.overSeq && G.overSeq < Infinity) $("roundSel").value = G.events.length - 1;
+  $("play").innerHTML = playing ? '❚❚<span class="lbl"> Pause</span>' : '▶<span class="lbl"> Play</span>';
+  $("mini").innerHTML = `<b style="color:#9cc8ec">L ${b.liberal}/5</b> · <b style="color:#f0a58f">F ${b.fascist}/6</b>`;
+}
+
+// ---------------------------------------------------------------- playback
+function go(i) { cur = Math.max(0, Math.min(G.events.length - 1, i)); render(); }
+function delayFor(e) {
+  const base = e.type === "statement" ? (e.silent ? 500 : 2600) : e.type === "vote" ? 2600 : e.type === "round_start" ? 900 : 1500;
+  return base / parseFloat($("speed").value);
+}
+function tick() {
+  if (!playing) return;
+  if (cur >= G.events.length - 1) { stop(); return; }
+  go(cur + 1);
+  timer = setTimeout(tick, delayFor(G.events[cur]));
+}
+function start() { if (cur >= G.events.length - 1) cur = 0; playing = true; render(); timer = setTimeout(tick, 400); }
+function stop() { playing = false; clearTimeout(timer); if (G) render(); }
+
+// ---------------------------------------------------------------- dossier
+function dossier(n) {
+  const r = G.roster[n], roles = knownRoles(), upto = G.events.slice(0, cur + 1);
+  let ja = 0, nein = 0, pres = 0, chanc = 0, said = 0, lies = 0;
+  const items = [];
+  upto.forEach(e => {
+    if (e.type === "vote" && e.ballots[n]) {
+      e.ballots[n].vote === "Ja" ? ja++ : nein++;
+      if (canSeeNote(n) && e.ballots[n].reasoning) items.push([e.round, `Voted ${e.ballots[n].vote} on ${short(e.president)} + ${short(e.chancellor)}`, e.ballots[n].reasoning]);
+    }
+    if (e.type === "vote" && e.passed) { if (e.president === n) pres++; if (e.chancellor === n) chanc++; }
+    if (e.type === "statement" && e.speaker === n && !e.silent) {
+      said++;
+      if (/\bI(?:'m| am)(?: a| the)? liberal\b/i.test(e.text) && r.role !== "Liberal") lies++;
+      items.push([e.round, `Said (${PHASE_LABEL[e.discussion] || e.discussion}): “${e.text}”`, canSeeNote(n) ? e.reasoning : ""]);
+    }
+    const actor = e.president === n && ["nomination","president_discard","power_investigate","power_special_election","power_execute","veto_response"].includes(e.type)
+      || e.chancellor === n && ["chancellor_enact","veto_proposed"].includes(e.type);
+    if (actor && e.reasoning && canSeeNote(n)) items.push([e.round, ({nomination:`Nominated ${short(e.chancellor)}`, president_discard:"Chose which policy to discard", chancellor_enact:`Enacted ${e.enacted}`,
+      power_investigate:`Investigated ${short(e.target)}`, power_special_election:`Picked ${short(e.target)} as next President`, power_execute:`Executed ${short(e.target)}`,
+      veto_proposed:"Proposed a veto", veto_response:"Answered a veto"})[e.type], e.reasoning]);
+  });
+  $("pane").innerHTML = `<button class="x" onclick="closeDrawer()">Close</button>
+    <div style="display:flex;gap:10px;align-items:center">${av(n)}<h3>${esc(n)}</h3>${roleTag(roles[n])}</div>
+    ${perspective() === "god" && r.starting_knowledge ? `<p class="intro">${esc(r.starting_knowledge.join(" "))}</p>` : ""}
+    <div class="stat"><div><b>${ja}/${nein}</b><span>Ja / Nein</span></div><div><b>${pres}/${chanc}</b><span>Pres / Chanc terms</span></div>
+      <div><b>${said}</b><span>Statements</span></div></div>
+    ${perspective() === "god" && lies ? `<p><span class="flag">Claimed to be Liberal ${lies}×</span></p>` : ""}
+    <h2>Up to this point${canSeeNote(n) ? ", with notes" : ""}</h2>
+    <div class="tl">${items.length ? items.map(([rd, what, why]) => `<div class="it"><small>Round ${rd}</small>${esc(what)}${why ? `<div class="note"><b>🔒 Note</b>${esc(why)}</div>` : ""}</div>`).join("") : '<div class="empty">Nothing yet.</div>'}</div>`;
+  $("drawer").classList.add("open");
+}
+function closeDrawer() { $("drawer").classList.remove("open"); }
+
+// ---------------------------------------------------------------- wiring
+$("gameSel").innerHTML = GAMES.map(g => `<option value="${g.id}">${g.label}</option>`).join("");
+$("gameSel").onchange = e => loadGame(e.target.value);
+$("viewSeg").onclick = e => {
+  const v = e.target.dataset.v; if (!v) return;
+  view = v; pov = ""; $("povSel").value = "";
+  [...$("viewSeg").children].forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  render();
+};
+$("povSel").onchange = e => {
+  pov = e.target.value;
+  [...$("viewSeg").children].forEach(b => b.classList.toggle("on", !pov && b.dataset.v === view));
+  render();
+};
+$("prev").onclick = () => { stop(); go(cur - 1); };
+$("next").onclick = () => { stop(); go(cur + 1); };
+$("first").onclick = () => { stop(); go(0); };
+$("last").onclick = () => { stop(); go(G.events.length - 1); };
+$("play").onclick = () => playing ? stop() : start();
+$("scrub").oninput = e => { stop(); go(+e.target.value); };
+$("roundSel").onchange = e => { stop(); go(+e.target.value); };
+$("feed").onclick = e => { const el = e.target.closest("[data-i]"); if (el) { stop(); go(+el.dataset.i); } };
+$("seats").onclick = e => { const s = e.target.closest("[data-p]"); if (s) dossier(s.dataset.p); };
+$("drawer").onclick = e => { if (e.target.id === "drawer") closeDrawer(); };
+document.addEventListener("keydown", e => {
+  if (!G || ["INPUT","SELECT"].includes(e.target.tagName)) return;
+  if (e.key === "Escape") closeDrawer();
+  if (e.key === "ArrowRight") { stop(); go(cur + 1); }
+  if (e.key === "ArrowLeft") { stop(); go(cur - 1); }
+  if (e.key === "Home") { stop(); go(0); }
+  if (e.key === "End") { stop(); go(G.events.length - 1); }
+  if (e.key === " ") { e.preventDefault(); playing ? stop() : start(); }
+});
+const want = new URL(location).searchParams.get("game");
+$("gameSel").value = GAMES.some(g => g.id === want) ? want : GAMES[0].id;
+loadGame($("gameSel").value);
+</script>
+</body>
+</html>
